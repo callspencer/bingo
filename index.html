@@ -47,13 +47,12 @@
       display: flex; align-items: center; justify-content: center; text-align: center;
       border: 1px solid #3a4560; border-radius: 13px; background: var(--cell);
       color: var(--text); font-size: clamp(.68rem, 1.5vw, .91rem); font-weight: 750;
-      line-height: 1.3; cursor: pointer; user-select: none; overflow-wrap: break-word; word-break: normal;
-      white-space: pre-line;
+      line-height: 1.3; cursor: pointer; user-select: none; overflow-wrap: anywhere;
       transition: background .15s, border-color .15s, transform .15s;
     }
     .cell:hover { background: var(--cell-hover); border-color: #7886a8; }
     .cell.marked { background: linear-gradient(145deg, #b7ff4a, #8bd52b); color: #17200d; border-color: #d4ff91; }
-    .cell.marked::after { content: "✓"; position: absolute; top: 5px; right: 8px; font-size: 1rem; font-weight: 900; }
+    .cell.marked::after { content: "✓"; position: absolute; top: 5px; right: 8px; font-size: 1rem; font-weight: 1000; }
     .cell.free { background: linear-gradient(145deg, #9b7bff, #7044d8); border-color: #c2afff; color: white; cursor: default; }
     .cell.free::after { content: "★"; position: absolute; top: 5px; right: 8px; }
     .status {
@@ -99,22 +98,25 @@
   </main>
 
   <script>
-    const events = [
-      "ANUNCIAN HALF-LIFE 3",
-      "ANUNCIAN ALGO DE DEADLOCK",
-      "REPLACED PIERDE MEJOR DEBUT INDIE",
-      "CONTROL RESONANT PIERDE EN SUS CATEGORÍAS",
+    const originalEvents = [
+      "ANUNCIAS HAL LIFE 3",
+      "ANUNCIAN ALGO RELACIONADO A DEADLOCK",
+      "PIERDE REPLACED EN MEJOR DEBUT INDIE",
+      "CONTROL RESONANT PIERDE EN SUS CATEGORIAS",
       "GTA 6 GANA EL GOTY",
-      "MUCHO UNREAL SLOP",
-      "TRÁILER DE PERSONA 6 O PERSONA 4 RELOAD",
+      "ANUNCIAN MUCHO UNREAL SLOP",
+      "TRAILER DE PERSONA 6 O PERSONA 4 R",
       "SALE BAD BUNNY A CANTAR",
-      "JUSTICE SALE A TOCAR",
+      "SALE JUSTICE A TOCAR",
       "SALE EL VENEZOLANO DE LA FLAUTA",
       "SALE HIDEO KOJIMA",
-      "ANUNCIAN UN JUEGO ASIÁTICO QUE SE VE INCREÍBLE",
+      "SALE UN JUEGO ASIATICO",
       "ANUNCIAN BACK 4 BLOOD 2",
-      "TRÁILER DE METRO 2039",
-      "TRÁILER DE PHYSINT O DE OD",
+      "TRAILER DE METRO 2039",
+      "TRAILER DE PHYSINT O DE OC"
+    ];
+
+    const extraEvents = [
       "UN JUEGO INDIE SE ROBA EL SHOW",
       "UN TRÁILER TERMINA CON «2027»",
       "FECHA DE LANZAMIENTO PARA UN JUEGO MUY ESPERADO",
@@ -154,9 +156,9 @@
 
     function hasBingo() {
       const lines = [];
-      for (let r = 0; r < 5; r++) lines.push([0, 1, 2, 3, 4].map(c => r * 5 + c));
-      for (let c = 0; c < 5; c++) lines.push([0, 1, 2, 3, 4].map(r => r * 5 + c));
-      lines.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
+      for (let r = 0; r < 5; r++) lines.push([0,1,2,3,4].map(c => r * 5 + c));
+      for (let c = 0; c < 5; c++) lines.push([0,1,2,3,4].map(r => r * 5 + c));
+      lines.push([0,6,12,18,24], [4,8,12,16,20]);
       return lines.some(line => line.every(index => marked.has(index)));
     }
 
@@ -166,7 +168,7 @@
         const cell = document.createElement("button");
         cell.type = "button";
         cell.className = "cell" + (index === 12 ? " free" : "") + (marked.has(index) ? " marked" : "");
-        cell.textContent = index === 12 ? "CASILLA GRATIS\n¡QUE KOJIMA NOS AMPARE!" : item;
+        cell.textContent = index === 12 ? "CASILLA GRATIS\\n¡QUE KOJIMA NOS AMPARE!" : item;
         cell.setAttribute("aria-pressed", marked.has(index) ? "true" : "false");
         if (index !== 12) {
           cell.addEventListener("click", () => {
@@ -189,13 +191,14 @@
 
     function newCard() {
       marked = new Set([12]);
-      const selected = shuffle(events).slice(0, 24);
-      const card = [
-        ...selected.slice(0, 12),
-        "FREE",
-        ...selected.slice(12)
-      ];
-      render(card);
+      const chosenExtras = shuffle(extraEvents).slice(0, 9);
+      const cardItems = shuffle([...originalEvents, ...chosenExtras]);
+      const slots = [];
+      for (let i = 0; i < 25; i++) {
+        if (i !== 12) slots.push(cardItems.shift());
+        else slots.push("FREE");
+      }
+      render(slots);
     }
 
     document.getElementById("newCard").addEventListener("click", newCard);
