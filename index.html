@@ -143,7 +143,9 @@
 
     const board = document.getElementById("board");
     const status = document.getElementById("status");
+    const storageKey = "game-awards-bingo-state";
     let marked = new Set([12]);
+    let currentCard = null;
 
     function shuffle(items) {
       const copy = [...items];
@@ -163,6 +165,7 @@
     }
 
     function render(items) {
+      currentCard = [...items];
       board.innerHTML = "";
       items.forEach((item, index) => {
         const cell = document.createElement("button");
@@ -177,11 +180,54 @@
             cell.classList.toggle("marked", marked.has(index));
             cell.setAttribute("aria-pressed", marked.has(index) ? "true" : "false");
             updateStatus();
+            saveGame();
           });
         }
         board.appendChild(cell);
       });
       updateStatus();
+    }
+
+    function saveGame() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({
+          items: currentCard,
+          marked: [...marked]
+        }));
+      } catch (error) {
+        console.error("No se pudo guardar el estado del bingo.", error);
+      }
+    }
+
+    function restoreGame() {
+      let saved;
+      try {
+        saved = localStorage.getItem(storageKey);
+      } catch (error) {
+        console.error("No se pudo leer el estado guardado del bingo.", error);
+        return false;
+      }
+      if (!saved) return false;
+
+      try {
+        const state = JSON.parse(saved);
+        if (
+          !Array.isArray(state.items) ||
+          state.items.length !== 25 ||
+          state.items.some(item => typeof item !== "string") ||
+          state.items[12] !== "FREE" ||
+          !Array.isArray(state.marked) ||
+          state.marked.some(index => !Number.isInteger(index) || index < 0 || index > 24)
+        ) {
+          return false;
+        }
+        marked = new Set([...state.marked, 12]);
+        render(state.items);
+        return true;
+      } catch (error) {
+        console.error("No se pudo restaurar el estado guardado del bingo.", error);
+        return false;
+      }
     }
 
     function updateStatus() {
@@ -199,6 +245,7 @@
         else slots.push("FREE");
       }
       render(slots);
+      saveGame();
     }
 
     document.getElementById("newCard").addEventListener("click", newCard);
@@ -209,9 +256,10 @@
         cell.setAttribute("aria-pressed", index === 12 ? "true" : "false");
       });
       updateStatus();
+      saveGame();
     });
 
-    newCard();
+    if (!restoreGame()) newCard();
   </script>
 </body>
 </html>
